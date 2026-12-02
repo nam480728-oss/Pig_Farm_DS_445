@@ -1,0 +1,8 @@
+{
+  "pen_id": "O01",
+  "registered_count": 23,
+  "polygon_normalized": [[0.05, 0.08], [0.68, 0.08], [0.68, 0.90], [0.05, 0.90]],
+  "hold_seconds": 5,
+  "cooldown_seconds": 300,
+  "max_gap_seconds": 1
+}

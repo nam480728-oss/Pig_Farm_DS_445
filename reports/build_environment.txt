@@ -1,0 +1,8 @@
+Python 3.13.5 (main, Jul 15 2026, 20:25:40) [GCC 14.2.0]
+Platform Linux-6.18.57-x86_64-with-glibc2.41
+Torch 2.10.0+cpu
+OpenCV 4.13.0
+NumPy 2.3.5
+Ultralytics: NOT INSTALLED
+MPS training: NOT_RUN
+Real dataset training: NOT_RUN

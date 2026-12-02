@@ -1,0 +1,43 @@
+usage: pig.py [-h] [--dataset DATASET] [--device {mps,cpu}]
+              {doctor,audit,smoke,pilot,main,benchmark,resume,prepare,calibrate,test,release,predict,video,_worker} ...
+
+Pig_Det_V3 – YOLO11m standalone training
+
+positional arguments:
+  {doctor,audit,smoke,pilot,main,benchmark,resume,prepare,calibrate,test,release,predict,video,_worker}
+
+options:
+  -h, --help            show this help message and exit
+  --dataset DATASET     Original dataset (read-only)
+  --device {mps,cpu}
+usage: pig.py main [-h] [--cache {none,disk,ram}] [--imgsz {640,800,960}]
+                   [--batch {1,2,4,8}] [--epochs EPOCHS] [--lr0 LR0]
+                   [--seed SEED] [--fresh]
+
+options:
+  -h, --help            show this help message and exit
+  --cache {none,disk,ram}
+  --imgsz {640,800,960}
+  --batch {1,2,4,8}
+  --epochs EPOCHS
+  --lr0 LR0
+  --seed SEED
+  --fresh
+usage: pig.py benchmark [-h] [--cache {none,disk,ram}] [--imgsz {640,800,960}]
+                        [--batch {1,2,4,8}] [--epochs EPOCHS] [--lr0 LR0]
+                        [--seed SEED] [--fresh] [--fraction FRACTION]
+                        [--val-fraction VAL_FRACTION]
+                        --axis {cache,lr,size,batch}
+
+options:
+  -h, --help            show this help message and exit
+  --cache {none,disk,ram}
+  --imgsz {640,800,960}
+  --batch {1,2,4,8}
+  --epochs EPOCHS
+  --lr0 LR0
+  --seed SEED
+  --fresh
+  --fraction FRACTION
+  --val-fraction VAL_FRACTION
+  --axis {cache,lr,size,batch}

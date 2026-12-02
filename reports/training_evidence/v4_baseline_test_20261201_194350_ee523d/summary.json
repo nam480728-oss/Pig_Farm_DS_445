@@ -1,0 +1,40 @@
+{
+  "operational": {
+    "imgsz": 640,
+    "nms_iou": 0.6,
+    "confidence": 0.15,
+    "mean_model_ms": 28.44160568178538,
+    "images": 250,
+    "tp": 5251,
+    "fp": 602,
+    "fn": 185,
+    "precision": 0.8971467623440971,
+    "recall": 0.9659676232523915,
+    "f1": 0.93028611923111,
+    "mae": 1.924,
+    "rmse": 2.694438717061496,
+    "bias": 1.668,
+    "exact_count": 0.204,
+    "under_count": 0.1,
+    "over_count": 0.696,
+    "isolated_recall": 0.9854522454142948,
+    "isolated_support": 1581,
+    "near_recall": 0.971841704718417,
+    "near_support": 2628,
+    "crowded_recall": 0.928280358598207,
+    "crowded_support": 1227,
+    "small_recall": 0.9118869492934331,
+    "small_support": 1203
+  },
+  "official_ap": {
+    "map50": 0.9809560900012307,
+    "map75": 0.8777927139593121,
+    "map50_95": 0.7615656679549458,
+    "precision_curve": 0.9633228251879429,
+    "recall_curve": 0.9372700515084621
+  },
+  "precision_floor_met": false,
+  "recall_target_met": true,
+  "split": "test",
+  "farm_validation": "NOT_RUN"
+}

@@ -1,0 +1,33 @@
+{
+  "config": {
+    "imgsz": 640,
+    "nms_iou": 0.6,
+    "confidence": 0.3,
+    "mean_model_ms": 26.369581290756365,
+    "images": 250,
+    "tp": 3414,
+    "fp": 125,
+    "fn": 130,
+    "precision": 0.9646792879344448,
+    "recall": 0.9633182844243793,
+    "f1": 0.963998305802626,
+    "mae": 0.508,
+    "rmse": 0.9143303560529968,
+    "bias": -0.02,
+    "exact_count": 0.616,
+    "under_count": 0.212,
+    "over_count": 0.172,
+    "isolated_recall": 0.9635157545605307,
+    "isolated_support": 1206,
+    "near_recall": 0.9699074074074074,
+    "near_support": 1728,
+    "crowded_recall": 0.9442622950819672,
+    "crowded_support": 610,
+    "small_recall": 0.8052631578947368,
+    "small_support": 380
+  },
+  "met_pr_target": true,
+  "weight_sha256": "cc3e8f4f4863a15e97204cc5bb34a3503666316a1d6bbbcc3ef96dc8bccc1391",
+  "dataset_fingerprint": "f81de9fdcc07aabf362cb8094ebcb6c6843f71e09f1ddd4ff6ab17ce5d8c76f9",
+  "selection": "validation only; precision>=.90 and recall>=.95, minimize MAE; fallback max F1"
+}

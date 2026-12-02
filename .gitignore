@@ -1,4 +1,12 @@
-
-# Python cache
 __pycache__/
-*.pyc
+*.py[cod]
+.DS_Store
+/cache/*
+/runs/*
+/models/*.pt
+/reports/data_audit/
+/reports/doctor.json
+/reports/installed_source_notes.txt
+
+# Final V3 model
+!/models/pig_set_demo.pt

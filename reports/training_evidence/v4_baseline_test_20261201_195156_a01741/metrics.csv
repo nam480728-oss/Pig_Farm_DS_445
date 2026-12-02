@@ -1,0 +1,2 @@
+imgsz,nms_iou,confidence,mean_model_ms,images,tp,fp,fn,precision,recall,f1,mae,rmse,bias,exact_count,under_count,over_count,isolated_recall,isolated_support,near_recall,near_support,crowded_recall,crowded_support,small_recall,small_support
+640,0.6,0.35,30.583675185884218,250,5147,253,289,0.9531481481481482,0.9468359087564385,0.9499815430047989,0.968,1.329661611087573,-0.144,0.348,0.384,0.268,0.9746995572422518,1581,0.9554794520547946,2628,0.8924205378973105,1227,0.8744804655029094,1203

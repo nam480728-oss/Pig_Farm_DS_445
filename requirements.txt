@@ -1,0 +1,15 @@
+# Environment recorded on the user's Mac M5; do not reinstall blindly.
+# Use existing Conda pig_v3 and `python pig.py doctor`.
+# Some of these exact builds may not be distributed for other Python/OS combinations.
+ultralytics==8.4.48
+torch==2.15.0
+torchvision==0.29.2
+numpy==1.26.4
+opencv-python==4.11.0.86
+pillow==11.3.0
+matplotlib==3.11.2
+pandas==2.3.3
+scipy==1.17.1
+psutil==7.2.2
+PyYAML==6.0.3
+lap==0.5.14

@@ -1,0 +1,8 @@
+{
+  "weights": "/Users/yuanliuu/Documents/ĐACN/handoff_demo/pig_set_demo.pt",
+  "weight_sha256": "cc7fc00b71feacc429493005ea2864097d468135119aba89a3bc6e12d77cf379",
+  "dataset_fingerprint": "f81de9fdcc07aabf362cb8094ebcb6c6843f71e09f1ddd4ff6ab17ce5d8c76f9",
+  "split": "test",
+  "device": "mps",
+  "locked_sha256": "39a596ccfe20cae320529ccfe8d7b9ed9cfb5250a7ddecffe7a5f9416f20053f"
+}

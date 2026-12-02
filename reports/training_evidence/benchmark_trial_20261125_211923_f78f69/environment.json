@@ -1,0 +1,7 @@
+{
+  "python": "3.14.7 | packaged by Anaconda, Inc. | (main, Aug 14 2026, 10:13:42) [Clang 20.1.8 ]",
+  "platform": "macOS-26.4-arm64-arm-64bit-Mach-O",
+  "torch": "2.15.0",
+  "ultralytics": "8.4.48",
+  "executable": "/opt/homebrew/Caskroom/miniconda/base/envs/pig_v3/bin/python"
+}

@@ -1,0 +1,75 @@
+{
+  "state": "PASS",
+  "lr_verified_steps": 47,
+  "actual_cache": "disk",
+  "setup_seconds": 18.347690790891647,
+  "prepare_seconds": 0.8987511661835015,
+  "session_seconds": 900.7588916248642,
+  "epoch_rows": [
+    {
+      "epoch": 1,
+      "seconds": 177.71329020895064,
+      "optimizer_steps": 9,
+      "rss_GiB": 0.8858184814453125,
+      "system_available_GiB": 5.3978271484375,
+      "swap_used_GiB": 7.442626953125,
+      "current_allocated_memory_GiB": 0.4000225067138672,
+      "driver_allocated_memory_GiB": 2.463134765625,
+      "recommended_max_memory_GiB": 17.760009765625
+    },
+    {
+      "epoch": 2,
+      "seconds": 168.07717866590247,
+      "optimizer_steps": 19,
+      "rss_GiB": 1.0354461669921875,
+      "system_available_GiB": 5.875640869140625,
+      "swap_used_GiB": 7.434814453125,
+      "current_allocated_memory_GiB": 0.325009822845459,
+      "driver_allocated_memory_GiB": 2.431884765625,
+      "recommended_max_memory_GiB": 17.760009765625
+    },
+    {
+      "epoch": 3,
+      "seconds": 170.44260008307174,
+      "optimizer_steps": 28,
+      "rss_GiB": 1.0160980224609375,
+      "system_available_GiB": 5.6839447021484375,
+      "swap_used_GiB": 7.434814453125,
+      "current_allocated_memory_GiB": 0.3997170925140381,
+      "driver_allocated_memory_GiB": 2.463134765625,
+      "recommended_max_memory_GiB": 17.760009765625
+    },
+    {
+      "epoch": 4,
+      "seconds": 169.5004715002142,
+      "optimizer_steps": 38,
+      "rss_GiB": 0.9720916748046875,
+      "system_available_GiB": 5.4053802490234375,
+      "swap_used_GiB": 7.434814453125,
+      "current_allocated_memory_GiB": 0.3250088691711426,
+      "driver_allocated_memory_GiB": 2.435791015625,
+      "recommended_max_memory_GiB": 17.760009765625
+    },
+    {
+      "epoch": 5,
+      "seconds": 177.34711166704074,
+      "optimizer_steps": 47,
+      "rss_GiB": 0.9194793701171875,
+      "system_available_GiB": 4.69891357421875,
+      "swap_used_GiB": 7.427001953125,
+      "current_allocated_memory_GiB": 0.399716854095459,
+      "driver_allocated_memory_GiB": 3.459228515625,
+      "recommended_max_memory_GiB": 17.760009765625
+    }
+  ],
+  "resource_sampled_extrema": {
+    "rss_GiB": 1.075927734375,
+    "system_available_GiB": 4.2855987548828125,
+    "swap_used_GiB": 7.442626953125,
+    "current_allocated_memory_GiB": 0.40256738662719727,
+    "driver_allocated_memory_GiB": 3.4980316162109375,
+    "recommended_max_memory_GiB": 17.760009765625
+  },
+  "best_sha256": "c167c1ffa9ef7a35045884d232d9f92900df449d8fbbdfbf9e78044a816c7709",
+  "note": "PASS = run kết thúc và LR kiểm tra đạt; không phải nghiệm thu chất lượng"
+}

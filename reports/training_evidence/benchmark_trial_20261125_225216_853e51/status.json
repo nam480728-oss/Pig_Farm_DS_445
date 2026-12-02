@@ -1,0 +1,15 @@
+{
+  "state": "FAIL",
+  "error": "KeyboardInterrupt()",
+  "lr_verified_steps": 5,
+  "session_seconds": 94.25067079113796,
+  "epoch_rows": [],
+  "resource_sampled_extrema": {
+    "rss_GiB": 1.20806884765625,
+    "system_available_GiB": 6.651580810546875,
+    "swap_used_GiB": 5.41656494140625,
+    "current_allocated_memory_GiB": 0.40415430068969727,
+    "driver_allocated_memory_GiB": 3.4980316162109375,
+    "recommended_max_memory_GiB": 17.760009765625
+  }
+}

@@ -1,0 +1,29 @@
+test_cooldown_new_track (test_core.Escape.test_cooldown_new_track) ... ok
+test_count_session (test_core.Escape.test_count_session) ... ok
+test_insufficient (test_core.Escape.test_insufficient) ... ok
+test_missing_resets (test_core.Escape.test_missing_resets) ... ok
+test_multiple_and_return (test_core.Escape.test_multiple_and_return) ... ok
+test_partial_cross (test_core.Escape.test_partial_cross) ... ok
+test_recount (test_core.Escape.test_recount) ... ok
+test_time_gap (test_core.Escape.test_time_gap) ... ok
+test_unknown (test_core.Escape.test_unknown) ... ok
+test_concave (test_core.Geometry.test_concave) ... ok
+test_expand (test_core.Geometry.test_expand) ... ok
+test_invalid_polygon (test_core.Geometry.test_invalid_polygon) ... ok
+test_relation (test_core.Geometry.test_relation) ... ok
+test_actual_torch_steps (test_core.LR.test_actual_torch_steps) ... ok
+test_attach_new_optimizer (test_core.LR.test_attach_new_optimizer) ... ok
+test_config (test_core.LR.test_config) ... ok
+test_audit_copy (test_core.Labels.test_audit_copy) ... ok
+test_invalid (test_core.Labels.test_invalid) ... ok
+test_subset (test_core.Labels.test_subset) ... ok
+test_valid (test_core.Labels.test_valid) ... ok
+test_correct_count_wrong_detection (test_core.Metrics.test_correct_count_wrong_detection) ... ok
+test_crowded (test_core.Metrics.test_crowded) ... ok
+test_iou (test_core.Metrics.test_iou) ... ok
+test_one_to_one (test_core.Metrics.test_one_to_one) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 3.142s
+
+OK

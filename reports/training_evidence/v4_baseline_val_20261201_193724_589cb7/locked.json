@@ -1,0 +1,12 @@
+{
+  "config": {
+    "imgsz": 640,
+    "nms_iou": 0.6,
+    "confidence": 0.15
+  },
+  "weight_sha256": "cc7fc00b71feacc429493005ea2864097d468135119aba89a3bc6e12d77cf379",
+  "dataset_fingerprint": "f81de9fdcc07aabf362cb8094ebcb6c6843f71e09f1ddd4ff6ab17ce5d8c76f9",
+  "selected_on": "val",
+  "rule": "maximize recall with precision >= .90; otherwise maximize F1",
+  "precision_floor_met": true
+}
