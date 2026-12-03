@@ -1,0 +1,12 @@
+test_corrupt_video (test_app.DemoTest.test_corrupt_video) ... ok
+test_hash_mismatch (test_app.DemoTest.test_hash_mismatch) ... ok
+test_invalid_roi_and_download (test_app.DemoTest.test_invalid_roi_and_download) ... ok
+test_video_roundtrip (test_app.DemoTest.test_video_roundtrip) ... ok
+test_gap_and_count (test_app.LogicTests.test_gap_and_count) ... ok
+test_nested_and_area (test_app.LogicTests.test_nested_and_area) ... ok
+test_outside_hold (test_app.LogicTests.test_outside_hold) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 2.238s
+
+OK
