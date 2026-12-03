@@ -33,11 +33,11 @@ def _con(r, tb, moc):
 
 def bao_cao(conn, ma):
     """Trả về dict báo cáo, hoặc None nếu không có đàn; có đàn nhưng chưa có lần đo thì 'co_du_lieu': False."""
-    d = conn.execute("SELECT * FROM dan WHERE ma=?", (ma,)).fetchone()
+    d = conn.execute("SELECT * FROM dan WHERE ma=%s", (ma,)).fetchone()
     if not d:
         return None
     st = db.get_settings(conn)["nguong"]
-    rows = conn.execute("SELECT * FROM lan_do WHERE dan=? ORDER BY thoi_gian", (ma,)).fetchall()
+    rows = conn.execute("SELECT * FROM lan_do WHERE dan=%s ORDER BY thoi_gian", (ma,)).fetchall()
     out = {"dan": ma, "o": d["o"], "so_con": d["so_con"], "co_du_lieu": bool(rows),
            "con_coi": [], "con_lon_nhanh": [], "con_binh_thuong": []}
     if not rows:

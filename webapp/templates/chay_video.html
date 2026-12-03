@@ -3,13 +3,6 @@
 {% block title %}Chạy video{% endblock %}
 {% block heading %}Chạy video qua Pipeline AI{% endblock %}
 {% block content %}
-{% if che_do == 'mock' %}
-<div class="card note">
-  <b>Chế độ giả lập (MOCK)</b>
-  <p class="hint">Chưa có <code>ai/pipeline.py</code>, hệ thống phát sự kiện mẫu để kiểm thử giao diện.
-  Đặt tên file chứa <code>dem</code>, <code>nguoi</code>, <code>lac</code>, <code>ngu</code>, <code>an</code> để kích hoạt sự kiện tương ứng.</p>
-</div>
-{% endif %}
 <form id="form-video" class="card">
   <b class="card-title form-title">Tải lên video kiểm thử</b>
   <label class="kv"><span>Ô chuồng áp dụng</span>

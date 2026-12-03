@@ -1,10 +1,10 @@
-"""Xuất cơ sở dữ liệu SQLite (data/trang_trai.db) sang file SQL chuẩn MySQL để chạy trên Navicat.
+"""Xuất cơ sở dữ liệu MySQL đang chạy sang file .sql (dự phòng/chuyển sang máy khác bằng Navicat).
 
 Cách dùng:
   python xuat_mysql.py
   -> Sinh ra file trang_trai_mysql.sql (mở bằng Navicat -> Execute SQL File...).
 
-Tuỳ chọn nạp thẳng vào MySQL server (cần cài pymysql hoặc mysql-connector-python):
+Tuỳ chọn nạp thẳng sang MySQL server khác:
   python xuat_mysql.py --host 127.0.0.1 --port 3306 --user root --password "" --db trang_trai
 """
 import argparse
@@ -92,7 +92,7 @@ TABLES = [
 
 
 def _sql_val(v):
-    """Chuyển giá trị Python từ SQLite thành literal SQL an toàn cho MySQL."""
+    """Chuyển giá trị Python thành literal SQL an toàn cho MySQL."""
     if v is None:
         return "NULL"
     if isinstance(v, bool):
@@ -111,9 +111,8 @@ def _sql_val(v):
 
 
 def tao_sql(db_name="trang_trai"):
-    """Đọc data/trang_trai.db và trả về (nội_dung_sql, thống_kê_dòng)."""
-    if not db.DB_PATH.exists():
-        seed.main()
+    """Đọc dữ liệu từ MySQL hiện tại và trả về (nội_dung_sql, thống_kê_dòng)."""
+    db.init_db()
     with db.connect() as c:
         if c.execute("SELECT COUNT(*) FROM o_chuong").fetchone()[0] == 0:
             seed.main()

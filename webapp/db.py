@@ -1,57 +1,90 @@
-"""Cơ sở dữ liệu SQLite cho webapp giám sát trang trại lợn."""
+"""Cơ sở dữ liệu MySQL duy nhất cho webapp giám sát trang trại lợn."""
 import json
 import os
-import sqlite3
+import re
 from pathlib import Path
 
-# TT_DATA: thư mục dữ liệu khác (dùng cho kiểm thử, không đụng DB thật)
-DB_PATH = Path(os.environ.get("TT_DATA") or Path(__file__).parent / "data") / "trang_trai.db"
+import pymysql
+from pymysql.cursors import DictCursor
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS o_chuong (
-    ma          TEXT PRIMARY KEY,          -- A, B, C...
-    ten         TEXT NOT NULL,
-    so_dang_ky  INTEGER NOT NULL DEFAULT 0, -- số con chủ đăng ký trong ô
-    camera      TEXT,                       -- đường dẫn/URL camera hoặc video
-    vung_json   TEXT                        -- đa giác ô, máng ăn, vạch lạc chuồng (tuần 3)
-);
+# TT_DATA: thư mục chứa ảnh camera / video / recordings (có thể trỏ sang thư mục tạm khi test)
+DATA_DIR = Path(os.environ.get("TT_DATA") or Path(__file__).parent / "data")
 
-CREATE TABLE IF NOT EXISTS dan (
-    ma          TEXT PRIMARY KEY,
-    o           TEXT NOT NULL REFERENCES o_chuong(ma),
-    so_con      INTEGER NOT NULL,
-    ngay_nhap   TEXT NOT NULL,
-    kg_nhap_tb  REAL,
-    moc_kg_ngay REAL NOT NULL DEFAULT 0.7   -- mốc tăng trưởng chuẩn (kg/ngày) từ ngày nhập
-);
 
-CREATE TABLE IF NOT EXISTS lan_do (          -- mỗi lần đo cân nặng một con
-    id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    dan         TEXT NOT NULL REFERENCES dan(ma),
-    con_id      TEXT NOT NULL,              -- ID theo dõi / mã con
-    thoi_gian   TEXT NOT NULL,
-    kg          REAL NOT NULL,
-    anh         TEXT
-);
+def mysql_config(include_db=True):
+    cfg = {
+        "host": os.environ.get("MYSQL_HOST", "127.0.0.1"),
+        "port": int(os.environ.get("MYSQL_PORT", "3306")),
+        "user": os.environ.get("MYSQL_USER", "root"),
+        "password": os.environ.get("MYSQL_PASSWORD", ""),
+        "charset": "utf8mb4",
+    }
+    if include_db:
+        db_name = os.environ.get("TT_MYSQL_DB") or os.environ.get("MYSQL_DB", "trang_trai")
+        if not re.match(r"^[A-Za-z0-9_]+$", db_name):
+            raise ValueError(f"Tên database MySQL không hợp lệ: {db_name!r}")
+        cfg["database"] = db_name
+    return cfg
 
-CREATE TABLE IF NOT EXISTS su_kien (
-    id            INTEGER PRIMARY KEY AUTOINCREMENT,
-    loai          TEXT NOT NULL,
-    o             TEXT NOT NULL,
-    thoi_gian     TEXT NOT NULL,
-    muc           TEXT NOT NULL,            -- khan_cap | canh_bao | thong_tin
-    anh           TEXT,
-    du_lieu       TEXT NOT NULL DEFAULT '{}', -- JSON
-    trang_thai    TEXT NOT NULL DEFAULT 'moi', -- moi | dung | bao_nham
-    hien_ngay     INTEGER NOT NULL DEFAULT 0   -- lớp thông báo quyết định: hiện banner ngay
-);
-CREATE INDEX IF NOT EXISTS ix_su_kien_tg ON su_kien(thoi_gian DESC);
 
-CREATE TABLE IF NOT EXISTS cai_dat (
-    khoa     TEXT PRIMARY KEY,
-    gia_tri  TEXT NOT NULL                  -- JSON
-);
-"""
+SCHEMA_STATEMENTS = [
+    """
+    CREATE TABLE IF NOT EXISTS o_chuong (
+        ma          VARCHAR(50)  NOT NULL,
+        ten         VARCHAR(255) NOT NULL,
+        so_dang_ky  INT          NOT NULL DEFAULT 0,
+        camera      VARCHAR(500) NULL,
+        vung_json   LONGTEXT     NULL,
+        PRIMARY KEY (ma)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS dan (
+        ma          VARCHAR(50) NOT NULL,
+        o           VARCHAR(50) NOT NULL,
+        so_con      INT         NOT NULL,
+        ngay_nhap   VARCHAR(50) NOT NULL,
+        kg_nhap_tb  DOUBLE      NULL,
+        moc_kg_ngay DOUBLE      NOT NULL DEFAULT 0.7,
+        PRIMARY KEY (ma),
+        CONSTRAINT fk_dan_o_chuong FOREIGN KEY (o) REFERENCES o_chuong(ma)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS lan_do (
+        id        INT          NOT NULL AUTO_INCREMENT,
+        dan       VARCHAR(50)  NOT NULL,
+        con_id    VARCHAR(100) NOT NULL,
+        thoi_gian VARCHAR(50)  NOT NULL,
+        kg        DOUBLE       NOT NULL,
+        anh       VARCHAR(500) NULL,
+        PRIMARY KEY (id),
+        CONSTRAINT fk_lan_do_dan FOREIGN KEY (dan) REFERENCES dan(ma)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS su_kien (
+        id         INT          NOT NULL AUTO_INCREMENT,
+        loai       VARCHAR(50)  NOT NULL,
+        o          VARCHAR(50)  NOT NULL,
+        thoi_gian  VARCHAR(50)  NOT NULL,
+        muc        VARCHAR(50)  NOT NULL,
+        anh        VARCHAR(500) NULL,
+        du_lieu    LONGTEXT     NOT NULL,
+        trang_thai VARCHAR(50)  NOT NULL DEFAULT 'moi',
+        hien_ngay  TINYINT(1)   NOT NULL DEFAULT 0,
+        PRIMARY KEY (id),
+        INDEX ix_su_kien_tg (thoi_gian DESC)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS cai_dat (
+        khoa    VARCHAR(100) NOT NULL,
+        gia_tri LONGTEXT     NOT NULL,
+        PRIMARY KEY (khoa)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    """,
+]
 
 DEFAULT_SETTINGS = {
     "gio_canh_gac": {"bat": True, "tu": "20:00", "den": "05:00"},
@@ -84,20 +117,105 @@ DEFAULT_SETTINGS = {
 }
 
 
+class _Row(dict):
+    """Hỗ trợ truy cập cả theo tên cột (r['ma']) lẫn vị trí (r[0]) như sqlite3.Row."""
+
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            return list(self.values())[key]
+        return super().__getitem__(key)
+
+
+class _CursorWrapper:
+    """Bọc con trỏ PyMySQL để dùng được fetchone/fetchall/iter trực tiếp từ execute()."""
+
+    def __init__(self, cur):
+        self._cur = cur
+
+    @property
+    def lastrowid(self):
+        return self._cur.lastrowid
+
+    @property
+    def rowcount(self):
+        return self._cur.rowcount
+
+    def fetchone(self):
+        r = self._cur.fetchone()
+        return _Row(r) if r is not None else None
+
+    def fetchall(self):
+        return [_Row(r) for r in self._cur.fetchall()]
+
+    def __iter__(self):
+        return (_Row(r) for r in self._cur.fetchall())
+
+
+class _ConnWrapper:
+    """Quản lý giao dịch MySQL tương thích cú pháp `with db.connect() as c:`."""
+
+    def __init__(self, conn):
+        self._conn = conn
+
+    def execute(self, sql, params=None):
+        cur = self._conn.cursor()
+        cur.execute(sql, params)
+        return _CursorWrapper(cur)
+
+    def executemany(self, sql, seq_of_params):
+        cur = self._conn.cursor()
+        cur.executemany(sql, seq_of_params)
+        return _CursorWrapper(cur)
+
+    def commit(self):
+        self._conn.commit()
+
+    def rollback(self):
+        self._conn.rollback()
+
+    def close(self):
+        self._conn.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        try:
+            if exc_type:
+                self._conn.rollback()
+            else:
+                self._conn.commit()
+        finally:
+            self._conn.close()
+
+
 def connect():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
-    return conn
+    cfg = mysql_config(include_db=True)
+    conn = pymysql.connect(**cfg, cursorclass=DictCursor, autocommit=False)
+    return _ConnWrapper(conn)
 
 
 def init_db():
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    db_name = mysql_config(include_db=True)["database"]
+    root_conn = pymysql.connect(**mysql_config(include_db=False), autocommit=True)
+    try:
+        with root_conn.cursor() as cur:
+            cur.execute(
+                f"CREATE DATABASE IF NOT EXISTS `{db_name}` "
+                "CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+            )
+    finally:
+        root_conn.close()
+
     with connect() as c:
-        c.executescript(SCHEMA)
+        for stmt in SCHEMA_STATEMENTS:
+            c.execute(stmt)
         for k, v in DEFAULT_SETTINGS.items():
-            c.execute("INSERT OR IGNORE INTO cai_dat(khoa, gia_tri) VALUES (?, ?)",
-                      (k, json.dumps(v, ensure_ascii=False)))
+            c.execute(
+                "INSERT IGNORE INTO cai_dat(khoa, gia_tri) VALUES (%s, %s)",
+                (k, json.dumps(v, ensure_ascii=False)),
+            )
 
 
 def get_settings(conn):
@@ -115,39 +233,3 @@ def row_to_event(r):
     d = dict(r)
     d["du_lieu"] = json.loads(d["du_lieu"] or "{}")
     return d
-
-
-def sync_mysql(sql, params=None):
-    """Đồng bộ câu lệnh INSERT/UPDATE sang MySQL database 'trang_trai' nếu đang chạy."""
-    if os.environ.get("TT_DATA"):
-        return  # bỏ qua khi đang chạy kiểm thử tự động
-    try:
-        import pymysql
-        conn = pymysql.connect(
-            host="127.0.0.1", port=3306, user="root", password="",
-            database="trang_trai", charset="utf8mb4"
-        )
-        with conn.cursor() as cur:
-            cur.execute(sql, params or ())
-        conn.commit()
-        conn.close()
-    except Exception:
-        pass
-
-
-def sync_mysql_many(sql, seq_of_params):
-    """Đồng bộ nhiều dòng sang MySQL."""
-    if os.environ.get("TT_DATA") or not seq_of_params:
-        return
-    try:
-        import pymysql
-        conn = pymysql.connect(
-            host="127.0.0.1", port=3306, user="root", password="",
-            database="trang_trai", charset="utf8mb4"
-        )
-        with conn.cursor() as cur:
-            cur.executemany(sql, seq_of_params)
-        conn.commit()
-        conn.close()
-    except Exception:
-        pass

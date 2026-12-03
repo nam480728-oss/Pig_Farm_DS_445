@@ -1,13 +1,13 @@
-"""Tạo dữ liệu giả lập để làm giao diện khi chưa có mô hình thật.
+"""Tạo dữ liệu giả lập trong MySQL để làm giao diện khi chưa có mô hình thật.
 
-Chạy:  python seed.py        (xoá DB cũ, tạo lại)
+Chạy:  python seed.py        (xóa dữ liệu cũ trong DB MySQL, tạo lại)
 """
 import json
 import random
+from datetime import datetime, timedelta
 
 import cv2
 import numpy as np
-from datetime import datetime, timedelta
 
 import db
 
@@ -23,37 +23,43 @@ def tao_anh_camera(ma, n):
         c = (random.randint(150, 800), random.randint(100, 440))
         cv2.ellipse(img, c, (45, 24), random.randint(0, 180), 0, 360, (190, 170, 200), -1)
     cv2.putText(img, f"O {ma} (anh gia lap)", (20, 36), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 255, 255), 2)
-    cv2.imwrite(str(db.DB_PATH.parent / "camera" / f"{ma}.jpg"), img)
+    cv2.imwrite(str(db.DATA_DIR / "camera" / f"{ma}.jpg"), img)
 
 
 def tao_anh_con(duong_dan, ten, kg):
     img = np.full((90, 120, 3), (140, 150, 140), np.uint8)
     cv2.ellipse(img, (60, 48), (40, 22), 0, 0, 360, (190, 170, 200), -1)
     cv2.putText(img, f"{ten} {kg:.0f}kg", (4, 14), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (255, 255, 255), 1)
-    cv2.imwrite(str(db.DB_PATH.parent / duong_dan), img)
+    cv2.imwrite(str(db.DATA_DIR / duong_dan), img)
 
 
 def main():
-    (db.DB_PATH.parent / "camera").mkdir(parents=True, exist_ok=True)
-    if db.DB_PATH.exists():
-        db.DB_PATH.unlink()
+    (db.DATA_DIR / "camera").mkdir(parents=True, exist_ok=True)
     db.init_db()
     with db.connect() as c:
+        c.execute("SET FOREIGN_KEY_CHECKS = 0")
+        for tbl in ("lan_do", "su_kien", "dan", "o_chuong", "cai_dat"):
+            c.execute(f"TRUNCATE TABLE `{tbl}`")
+        c.execute("SET FOREIGN_KEY_CHECKS = 1")
+        for k, v in db.DEFAULT_SETTINGS.items():
+            c.execute(
+                "INSERT IGNORE INTO cai_dat(khoa, gia_tri) VALUES (%s, %s)",
+                (k, json.dumps(v, ensure_ascii=False)),
+            )
+
         o_list = [("A", "Ô A – lợn thịt", 20), ("B", "Ô B – lợn thịt", 18),
                   ("C", "Ô C – lợn con", 25), ("D", "Ô D – nái hậu bị", 8)]
         for ma, ten, n in o_list:
-            c.execute("INSERT INTO o_chuong(ma,ten,so_dang_ky,camera) VALUES (?,?,?,?)",
+            c.execute("INSERT INTO o_chuong(ma,ten,so_dang_ky,camera) VALUES (%s,%s,%s,%s)",
                       (ma, ten, n, f"videos/o_{ma.lower()}.mp4"))
             tao_anh_camera(ma, n)
 
         dan = [("D01", "A", 20, "2026-08-15", 32.0, 0.7), ("D02", "B", 18, "2026-09-01", 28.5, 0.7),
                ("D03", "C", 25, "2026-10-10", 9.0, 0.4)]
         for d in dan:
-            c.execute("INSERT INTO dan(ma,o,so_con,ngay_nhap,kg_nhap_tb,moc_kg_ngay) VALUES (?,?,?,?,?,?)", d)
+            c.execute("INSERT INTO dan(ma,o,so_con,ngay_nhap,kg_nhap_tb,moc_kg_ngay) VALUES (%s,%s,%s,%s,%s,%s)", d)
 
-        # Lần đo hằng tuần (từ sau ngày nhập). kg = kg nhập + tốc độ × số ngày + lệch riêng từng con.
-        # Con số 1 là con còi, con số 2 lớn nhanh -> để báo cáo có dữ liệu thử.
-        (db.DB_PATH.parent / "recordings" / "con").mkdir(parents=True, exist_ok=True)
+        (db.DATA_DIR / "recordings" / "con").mkdir(parents=True, exist_ok=True)
         for ma, o, n, nhap, kg0, moc in dan:
             ngay_nhap = datetime.fromisoformat(nhap)
             for i in range(n):
@@ -69,7 +75,7 @@ def main():
                     if j == len(lan) - 1:
                         anh = f"recordings/con/{ma}-{i+1:02d}.jpg"
                         tao_anh_con(anh, f"{ma}-{i+1:02d}", kg)
-                    c.execute("INSERT INTO lan_do(dan,con_id,thoi_gian,kg,anh) VALUES (?,?,?,?,?)",
+                    c.execute("INSERT INTO lan_do(dan,con_id,thoi_gian,kg,anh) VALUES (%s,%s,%s,%s,%s)",
                               (ma, f"{ma}-{i+1:02d}", t.isoformat(), round(kg, 1), anh))
 
         su_kien = [
@@ -87,11 +93,11 @@ def main():
             ("nguoi_la", "D", -140, "canh_bao", {"khung": 15}),
         ]
         for loai, o, gio, muc, dl in su_kien:
-            t = NOW + timedelta(hours=gio / 10 * 1.0)  # rải đều quanh hôm nay
-            c.execute("INSERT INTO su_kien(loai,o,thoi_gian,muc,anh,du_lieu) VALUES (?,?,?,?,?,?)",
+            t = NOW + timedelta(hours=gio / 10 * 1.0)
+            c.execute("INSERT INTO su_kien(loai,o,thoi_gian,muc,anh,du_lieu) VALUES (%s,%s,%s,%s,%s,%s)",
                       (loai, o, t.replace(microsecond=0).isoformat(), muc, None,
                        json.dumps(dl, ensure_ascii=False)))
-    print("Đã tạo dữ liệu giả lập:", db.DB_PATH)
+    print("Đã tạo dữ liệu giả lập trong MySQL:", db.mysql_config()["database"])
 
 
 if __name__ == "__main__":

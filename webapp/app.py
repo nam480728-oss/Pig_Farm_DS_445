@@ -18,7 +18,7 @@ import vung
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 500 * 1024 * 1024   # video demo tối đa 500 MB
 db.init_db()
-DATA = db.DB_PATH.parent
+DATA = db.DATA_DIR
 for _d in ("camera", "videos", "recordings/su_kien"):
     (DATA / _d).mkdir(parents=True, exist_ok=True)
 
@@ -69,7 +69,7 @@ def trang_chu():
             "SELECT * FROM su_kien ORDER BY thoi_gian DESC LIMIT 4")]
         khan_cap = c.execute(
             "SELECT COUNT(*) FROM su_kien WHERE muc='khan_cap' AND trang_thai='moi'").fetchone()[0]
-        tong_con = c.execute("SELECT COALESCE(SUM(so_dang_ky),0) FROM o_chuong").fetchone()[0]
+        tong_con = c.execute("SELECT CAST(COALESCE(SUM(so_dang_ky),0) AS UNSIGNED) FROM o_chuong").fetchone()[0]
         o_khan_cap = {r["o"] for r in c.execute(
             "SELECT DISTINCT o FROM su_kien WHERE muc='khan_cap' AND trang_thai='moi'")}
         su_kien_moi = sum(r["su_kien_moi"] for r in o)
@@ -85,7 +85,7 @@ def o_chuong():
         rows = c.execute("""
             SELECT o.*,
               (SELECT COUNT(*) FROM su_kien s WHERE s.o=o.ma AND s.trang_thai='moi') AS su_kien_moi,
-              (SELECT json_extract(s.du_lieu,'$.dem') FROM su_kien s
+              (SELECT CAST(JSON_UNQUOTE(JSON_EXTRACT(s.du_lieu,'$.dem')) AS SIGNED) FROM su_kien s
                  WHERE s.o=o.ma AND s.loai IN ('dem_du','dem_thieu')
                  ORDER BY s.thoi_gian DESC LIMIT 1) AS dem_gan_nhat
             FROM o_chuong o ORDER BY o.ma""").fetchall()
@@ -136,13 +136,9 @@ def api_them_o_chuong():
 
     camera_url = f"videos/o_{ma.lower()}.mp4"
     with db.connect() as c:
-        if c.execute("SELECT 1 FROM o_chuong WHERE ma=?", (ma,)).fetchone():
+        if c.execute("SELECT 1 FROM o_chuong WHERE ma=%s", (ma,)).fetchone():
             return jsonify(ok=False, loi=[f"Mã ô '{ma}' đã tồn tại trong hệ thống"]), 400
-        c.execute("INSERT INTO o_chuong(ma, ten, so_dang_ky, camera) VALUES (?, ?, ?, ?)",
-                  (ma, ten, so_dang_ky, camera_url))
-
-    # Đồng bộ sang MySQL nếu có
-    db.sync_mysql("INSERT INTO o_chuong(ma, ten, so_dang_ky, camera) VALUES (%s, %s, %s, %s)",
+        c.execute("INSERT INTO o_chuong(ma, ten, so_dang_ky, camera) VALUES (%s, %s, %s, %s)",
                   (ma, ten, so_dang_ky, camera_url))
 
     # Xử lý ảnh camera nền cho ô mới
@@ -161,16 +157,14 @@ def api_them_o_chuong():
 def api_xoa_o_chuong(ma):
     """Xóa một ô chuồng."""
     with db.connect() as c:
-        if not c.execute("SELECT 1 FROM o_chuong WHERE ma=?", (ma,)).fetchone():
+        if not c.execute("SELECT 1 FROM o_chuong WHERE ma=%s", (ma,)).fetchone():
             return jsonify(ok=False, loi=["Không tìm thấy ô chuồng này"]), 404
-        if c.execute("SELECT 1 FROM dan WHERE o=?", (ma,)).fetchone():
+        if c.execute("SELECT 1 FROM dan WHERE o=%s", (ma,)).fetchone():
             return jsonify(ok=False, loi=[f"Ô '{ma}' đang có đàn lợn liên kết. Hãy xóa hoặc chuyển đàn trước."]), 400
 
-        c.execute("DELETE FROM su_kien WHERE o=?", (ma,))
-        c.execute("DELETE FROM o_chuong WHERE ma=?", (ma,))
+        c.execute("DELETE FROM su_kien WHERE o=%s", (ma,))
+        c.execute("DELETE FROM o_chuong WHERE ma=%s", (ma,))
 
-    db.sync_mysql("DELETE FROM su_kien WHERE o=%s", (ma,))
-    db.sync_mysql("DELETE FROM o_chuong WHERE ma=%s", (ma,))
     (DATA / "camera" / f"{ma}.jpg").unlink(missing_ok=True)
     return jsonify(ok=True)
 
@@ -183,17 +177,15 @@ def api_sua_o_chuong(ma):
     so_dang_ky = p.get("so_dang_ky")
 
     with db.connect() as c:
-        if not c.execute("SELECT 1 FROM o_chuong WHERE ma=?", (ma,)).fetchone():
+        if not c.execute("SELECT 1 FROM o_chuong WHERE ma=%s", (ma,)).fetchone():
             return jsonify(ok=False, loi=["Không tìm thấy ô chuồng này"]), 404
         if ten is not None and ten.strip():
-            c.execute("UPDATE o_chuong SET ten=? WHERE ma=?", (ten.strip(), ma))
-            db.sync_mysql("UPDATE o_chuong SET ten=%s WHERE ma=%s", (ten.strip(), ma))
+            c.execute("UPDATE o_chuong SET ten=%s WHERE ma=%s", (ten.strip(), ma))
         if so_dang_ky is not None:
             try:
                 sdk = int(so_dang_ky)
                 if 0 <= sdk <= 500:
-                    c.execute("UPDATE o_chuong SET so_dang_ky=? WHERE ma=?", (sdk, ma))
-                    db.sync_mysql("UPDATE o_chuong SET so_dang_ky=%s WHERE ma=%s", (sdk, ma))
+                    c.execute("UPDATE o_chuong SET so_dang_ky=%s WHERE ma=%s", (sdk, ma))
             except (TypeError, ValueError):
                 pass
     return jsonify(ok=True)
@@ -203,7 +195,7 @@ def api_sua_o_chuong(ma):
 def xem_camera(ma):
     """Màn hình xem camera kiểu Imou: khung camera ở trên, chức năng và tin nhắn ở dưới."""
     with db.connect() as c:
-        o = c.execute("SELECT * FROM o_chuong WHERE ma=?", (ma,)).fetchone()
+        o = c.execute("SELECT * FROM o_chuong WHERE ma=%s", (ma,)).fetchone()
         if not o:
             abort(404)
         ds_o = c.execute("""
@@ -211,12 +203,12 @@ def xem_camera(ma):
               (SELECT COUNT(*) FROM su_kien s WHERE s.o=o.ma AND s.muc='khan_cap' AND s.trang_thai='moi') AS khan_cap
             FROM o_chuong o ORDER BY o.ma""").fetchall()
         tin = [db.row_to_event(r) for r in c.execute(
-            "SELECT * FROM su_kien WHERE o=? ORDER BY thoi_gian DESC LIMIT 8", (ma,))]
+            "SELECT * FROM su_kien WHERE o=%s ORDER BY thoi_gian DESC LIMIT 8", (ma,))]
         su_kien_moi = c.execute(
-            "SELECT COUNT(*) FROM su_kien WHERE o=? AND trang_thai='moi'", (ma,)).fetchone()[0]
-        dem = c.execute("""SELECT json_extract(du_lieu,'$.dem') FROM su_kien
-            WHERE o=? AND loai IN ('dem_du','dem_thieu') ORDER BY thoi_gian DESC LIMIT 1""", (ma,)).fetchone()
-        dan_o = c.execute("SELECT ma FROM dan WHERE o=? ORDER BY ma LIMIT 1", (ma,)).fetchone()
+            "SELECT COUNT(*) FROM su_kien WHERE o=%s AND trang_thai='moi'", (ma,)).fetchone()[0]
+        dem = c.execute("""SELECT CAST(JSON_UNQUOTE(JSON_EXTRACT(du_lieu,'$.dem')) AS SIGNED) FROM su_kien
+            WHERE o=%s AND loai IN ('dem_du','dem_thieu') ORDER BY thoi_gian DESC LIMIT 1""", (ma,)).fetchone()
+        dan_o = c.execute("SELECT ma FROM dan WHERE o=%s ORDER BY ma LIMIT 1", (ma,)).fetchone()
         st = db.get_settings(c)
     return render_template(
         "xem_camera.html", tab="home", o=o, ds_o=ds_o, tin=tin, su_kien_moi=su_kien_moi,
@@ -256,11 +248,11 @@ def su_kien():
     trang_thai = request.args.get("trang_thai")
     sql, args = "SELECT * FROM su_kien WHERE 1=1", []
     if muc in events.MUC:
-        sql += " AND muc=?"; args.append(muc)
+        sql += " AND muc=%s"; args.append(muc)
     if o:
-        sql += " AND o=?"; args.append(o)
+        sql += " AND o=%s"; args.append(o)
     if trang_thai in ("moi", "dung", "bao_nham"):
-        sql += " AND trang_thai=?"; args.append(trang_thai)
+        sql += " AND trang_thai=%s"; args.append(trang_thai)
     else:
         trang_thai = None
     sql += " ORDER BY thoi_gian DESC LIMIT 100"
@@ -284,18 +276,14 @@ def luu_su_kien(payload):
     if errs:
         return {"ok": False, "loi": errs}, 400
     with db.connect() as c:
-        if not c.execute("SELECT 1 FROM o_chuong WHERE ma=?", (ev["o"],)).fetchone():
+        if not c.execute("SELECT 1 FROM o_chuong WHERE ma=%s", (ev["o"],)).fetchone():
             return {"ok": False, "loi": [f"Ô '{ev['o']}' chưa có trong hệ thống"]}, 400
         hien_ngay = 1 if thong_bao.quyet_dinh(ev, db.get_settings(c)) else 0
         cur = c.execute(
-            "INSERT INTO su_kien(loai,o,thoi_gian,muc,anh,du_lieu,hien_ngay) VALUES (?,?,?,?,?,?,?)",
+            "INSERT INTO su_kien(loai,o,thoi_gian,muc,anh,du_lieu,hien_ngay) VALUES (%s,%s,%s,%s,%s,%s,%s)",
             (ev["loai"], ev["o"], ev["thoi_gian"], ev["muc"], ev["anh"],
              json.dumps(ev["du_lieu"], ensure_ascii=False), hien_ngay))
         ev_id = cur.lastrowid
-    db.sync_mysql(
-        "REPLACE INTO su_kien(id,loai,o,thoi_gian,muc,anh,du_lieu,trang_thai,hien_ngay) VALUES (%s,%s,%s,%s,%s,%s,%s,'moi',%s)",
-        (ev_id, ev["loai"], ev["o"], ev["thoi_gian"], ev["muc"], ev["anh"],
-         json.dumps(ev["du_lieu"], ensure_ascii=False), hien_ngay))
     return {"ok": True, "id": ev_id, "hien_ngay": bool(hien_ngay)}, 201
 
 
@@ -323,7 +311,7 @@ def api_thong_bao():
         moi_nhat = c.execute("SELECT COALESCE(MAX(id),0) FROM su_kien").fetchone()[0]
         ds = []
         if sau is not None:
-            for r in c.execute("SELECT * FROM su_kien WHERE hien_ngay=1 AND id>? ORDER BY id", (sau,)):
+            for r in c.execute("SELECT * FROM su_kien WHERE hien_ngay=1 AND id>%s ORDER BY id", (sau,)):
                 e = db.row_to_event(r)
                 e["ten_loai"], e["ten_muc"] = events.LOAI[e["loai"]], events.MUC[e["muc"]]
                 ds.append(e)
@@ -337,10 +325,9 @@ def api_phan_hoi(sid):
     if ph not in ("dung", "bao_nham"):
         return jsonify(ok=False, loi=["phan_hoi phải là 'dung' hoặc 'bao_nham'"]), 400
     with db.connect() as c:
-        cur = c.execute("UPDATE su_kien SET trang_thai=? WHERE id=?", (ph, sid))
+        cur = c.execute("UPDATE su_kien SET trang_thai=%s WHERE id=%s", (ph, sid))
     if not cur.rowcount:
         return jsonify(ok=False, loi=["Không có sự kiện này"]), 404
-    db.sync_mysql("UPDATE su_kien SET trang_thai=%s WHERE id=%s", (ph, sid))
     return jsonify(ok=True, trang_thai=ph)
 
 
@@ -375,11 +362,10 @@ def api_lan_do():
     if loi:
         return jsonify(ok=False, loi=loi), 400
     with db.connect() as c:
-        if not c.execute("SELECT 1 FROM dan WHERE ma=?", (p.get("dan"),)).fetchone():
+        if not c.execute("SELECT 1 FROM dan WHERE ma=%s", (p.get("dan"),)).fetchone():
             return jsonify(ok=False, loi=[f"Đàn '{p.get('dan')}' chưa có"]), 400
         lan_params = [(p["dan"], x["con_id"], p["thoi_gian"], x["kg"], x.get("anh")) for x in ds]
-        c.executemany("INSERT INTO lan_do(dan,con_id,thoi_gian,kg,anh) VALUES (?,?,?,?,?)", lan_params)
-        db.sync_mysql_many("INSERT INTO lan_do(dan,con_id,thoi_gian,kg,anh) VALUES (%s,%s,%s,%s,%s)", lan_params)
+        c.executemany("INSERT INTO lan_do(dan,con_id,thoi_gian,kg,anh) VALUES (%s,%s,%s,%s,%s)", lan_params)
     return jsonify(ok=True, so_con=len(ds)), 201
 
 
@@ -412,39 +398,115 @@ def api_luu_cai_dat():
             out["nguong"] = {**cur_st.get("nguong", {}), **out["nguong"]}
         for k, v in out.items():
             val_json = json.dumps(v, ensure_ascii=False)
-            c.execute("INSERT OR REPLACE INTO cai_dat(khoa, gia_tri) VALUES (?,?)", (k, val_json))
-            db.sync_mysql("REPLACE INTO cai_dat(khoa, gia_tri) VALUES (%s, %s)", (k, val_json))
+            c.execute(
+                "INSERT INTO cai_dat(khoa, gia_tri) VALUES (%s, %s) "
+                "ON DUPLICATE KEY UPDATE gia_tri=VALUES(gia_tri)",
+                (k, val_json),
+            )
         st_moi = db.get_settings(c)
     return jsonify(ok=True, cai_dat=st_moi)
 
 
+_PIG_BOXES = {
+    "A": [
+        (0.06, 0.52, 0.18, 0.71),
+        (0.24, 0.39, 0.33, 0.53),
+        (0.38, 0.44, 0.51, 0.57),
+        (0.41, 0.63, 0.54, 0.87),
+        (0.48, 0.47, 0.55, 0.66),
+        (0.50, 0.55, 0.61, 0.77),
+        (0.64, 0.57, 0.74, 0.81),
+        (0.66, 0.47, 0.74, 0.66),
+        (0.68, 0.32, 0.76, 0.42),
+    ],
+    "B": [
+        (0.19, 0.50, 0.36, 0.68),
+        (0.27, 0.42, 0.41, 0.57),
+        (0.39, 0.35, 0.52, 0.49),
+        (0.46, 0.48, 0.56, 0.74),
+        (0.52, 0.43, 0.60, 0.65),
+        (0.58, 0.35, 0.68, 0.43),
+        (0.67, 0.38, 0.77, 0.45),
+    ],
+    "C": [
+        (0.26, 0.59, 0.40, 0.75),
+        (0.32, 0.53, 0.44, 0.69),
+        (0.37, 0.47, 0.46, 0.65),
+        (0.43, 0.42, 0.52, 0.50),
+        (0.52, 0.44, 0.63, 0.54),
+        (0.55, 0.39, 0.65, 0.49),
+        (0.63, 0.37, 0.70, 0.47),
+    ],
+    "D": [
+        (0.25, 0.34, 0.38, 0.47),
+        (0.30, 0.37, 0.44, 0.54),
+        (0.41, 0.39, 0.56, 0.59),
+        (0.47, 0.27, 0.59, 0.38),
+        (0.68, 0.32, 0.78, 0.40),
+        (0.76, 0.37, 0.87, 0.46),
+    ],
+}
+
+
 def _ve_anh_kiem_tra(ma, tac_vu, canh_bao, nhan_phu=""):
-    """Vẽ khung nhận diện AI lên ảnh camera của ô để hiển thị kết quả trực quan."""
+    """Vẽ khung nhận diện AI lên ảnh camera (hoặc ảnh tình huống demo nếu có) để hiển thị trực quan."""
     import time as _time
     import cv2
+
     nguon = DATA / "camera" / f"{ma}.jpg"
+    demo_dir = DATA / "camera" / "demo"
+    if canh_bao:
+        demo_map = {
+            "phat_hien_nguoi": demo_dir / f"{ma}_nguoi_la.jpg",
+            "lac_chuong": demo_dir / f"{ma}_lac_chuong.jpg",
+            "an_uong": demo_dir / f"{ma}_bo_an.jpg",
+            "suc_khoe": demo_dir / f"{ma}_bo_an.jpg",
+        }
+        cand = demo_map.get(tac_vu)
+        if cand and cand.exists():
+            nguon = cand
+
     img = cv2.imread(str(nguon))
     if img is None:
         return None
     h, w = img.shape[:2]
     mau = (0, 0, 235) if canh_bao else (45, 195, 85)
-    # Vẽ các khung nhận diện mẫu trên ảnh
-    boxes = [
-        (int(w * 0.16), int(h * 0.22), int(w * 0.34), int(h * 0.48)),
-        (int(w * 0.42), int(h * 0.28), int(w * 0.62), int(h * 0.54)),
-        (int(w * 0.64), int(h * 0.24), int(w * 0.83), int(h * 0.50)),
-        (int(w * 0.24), int(h * 0.54), int(w * 0.45), int(h * 0.78)),
-        (int(w * 0.52), int(h * 0.56), int(w * 0.74), int(h * 0.80)),
+
+    def px_box(rbox):
+        return (int(w * rbox[0]), int(h * rbox[1]), int(w * rbox[2]), int(h * rbox[3]))
+
+    default_boxes = [
+        (0.16, 0.22, 0.34, 0.48),
+        (0.42, 0.28, 0.62, 0.54),
+        (0.64, 0.24, 0.83, 0.50),
+        (0.24, 0.54, 0.45, 0.78),
+        (0.52, 0.56, 0.74, 0.80),
     ]
+    pen_boxes = _PIG_BOXES.get(ma, default_boxes)
+    labeled_boxes = []  # [(rbox, tag, is_alert)]
+
     if tac_vu == "phat_hien_nguoi":
-        boxes = [(int(w * 0.36), int(h * 0.18), int(w * 0.58), int(h * 0.82))] if canh_bao else []
+        if canh_bao:
+            pbox = (0.33, 0.19, 0.40, 0.45) if nguon.name == f"{ma}_nguoi_la.jpg" else (0.36, 0.18, 0.58, 0.82)
+            labeled_boxes = [(pbox, "NGUOI LA", True)]
     elif tac_vu == "lac_chuong" and canh_bao:
-        boxes = [(int(w * 0.03), int(h * 0.15), int(w * 0.22), int(h * 0.46))]
-    for i, (x1, y1, x2, y2) in enumerate(boxes):
-        c_box = (0, 0, 235) if (canh_bao and i == 0) else (45, 195, 85)
+        ebox = (0.89, 0.39, 0.97, 0.64) if nguon.name == f"{ma}_lac_chuong.jpg" else (0.03, 0.15, 0.22, 0.46)
+        labeled_boxes = [(ebox, "SONG CHUONG", True)]
+    elif tac_vu in ("an_uong", "suc_khoe") and canh_bao and nguon.name == f"{ma}_bo_an.jpg":
+        alert_tag = "BO AN" if tac_vu == "an_uong" else "THO NHANH"
+        labeled_boxes = [((0.19, 0.51, 0.31, 0.69), alert_tag, True)]
+        for i, tb in enumerate([(0.59, 0.63, 0.77, 0.84), (0.63, 0.53, 0.78, 0.67), (0.66, 0.41, 0.78, 0.51)], start=2):
+            labeled_boxes.append((tb, f"AI #{i}", False))
+    else:
+        for i, rb in enumerate(pen_boxes):
+            labeled_boxes.append((rb, f"AI #{i+1}", canh_bao and i == 0))
+
+    for rbox, tag, is_alert in labeled_boxes:
+        x1, y1, x2, y2 = px_box(rbox)
+        c_box = (0, 0, 235) if is_alert else (45, 195, 85)
         cv2.rectangle(img, (x1, y1), (x2, y2), c_box, 3)
-        tag = f"AI #{i+1}" if tac_vu != "phat_hien_nguoi" else "NGUOI LA"
-        cv2.rectangle(img, (x1, max(0, y1 - 24)), (x1 + 92, y1), c_box, -1)
+        tw = max(72, len(tag) * 11 + 14)
+        cv2.rectangle(img, (x1, max(0, y1 - 24)), (min(w, x1 + tw), y1), c_box, -1)
         cv2.putText(img, tag, (x1 + 6, max(16, y1 - 6)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
     if nhan_phu:
         cv2.rectangle(img, (12, h - 46), (min(w - 12, 460), h - 12), (18, 28, 22), -1)
@@ -466,7 +528,7 @@ def api_kiem_tra_thu_cong(ma):
     now_str = now_dt.strftime("%H:%M:%S %d/%m")
 
     with db.connect() as c:
-        o = c.execute("SELECT * FROM o_chuong WHERE ma=?", (ma,)).fetchone()
+        o = c.execute("SELECT * FROM o_chuong WHERE ma=%s", (ma,)).fetchone()
         if not o:
             return jsonify(ok=False, loi=["Không có ô chuồng này"]), 404
         st = db.get_settings(c)
@@ -498,17 +560,17 @@ def api_kiem_tra_thu_cong(ma):
             )
 
         if tac_vu == "phat_trien":
-            dan_row = c.execute("SELECT ma FROM dan WHERE o=? ORDER BY ma LIMIT 1", (ma,)).fetchone()
+            dan_row = c.execute("SELECT ma FROM dan WHERE o=%s ORDER BY ma LIMIT 1", (ma,)).fetchone()
             if not dan_row:
                 # Tự khởi tạo dữ liệu đo cho ô chưa gắn đàn (vd ô D) để kiểm tra phát triển hoạt động ngay
                 ma_dan = f"D_{ma}"
-                c.execute("INSERT OR IGNORE INTO dan(ma,o,so_con,ngay_nhap,kg_nhap_tb,moc_kg_ngay) VALUES (?,?,?,?,?,?)",
+                c.execute("INSERT IGNORE INTO dan(ma,o,so_con,ngay_nhap,kg_nhap_tb,moc_kg_ngay) VALUES (%s,%s,%s,%s,%s,%s)",
                           (ma_dan, ma, dk, "2026-09-15", 35.0, 0.65))
                 for i in range(1, dk + 1):
                     he_so = 0.78 if i == 1 else (1.22 if i == 2 else 1.0 + ((i % 5) - 2) * 0.02)
-                    c.execute("INSERT INTO lan_do(dan,con_id,thoi_gian,kg,anh) VALUES (?,?,?,?,?)",
+                    c.execute("INSERT INTO lan_do(dan,con_id,thoi_gian,kg,anh) VALUES (%s,%s,%s,%s,%s)",
                               (ma_dan, f"{ma_dan}-{i:02d}", "2026-10-25T08:00:00", round(56.0 * he_so, 1), None))
-                    c.execute("INSERT INTO lan_do(dan,con_id,thoi_gian,kg,anh) VALUES (?,?,?,?,?)",
+                    c.execute("INSERT INTO lan_do(dan,con_id,thoi_gian,kg,anh) VALUES (%s,%s,%s,%s,%s)",
                               (ma_dan, f"{ma_dan}-{i:02d}", "2026-11-01T08:00:00", round(60.5 * he_so, 1), None))
             else:
                 ma_dan = dan_row["ma"]
@@ -699,7 +761,7 @@ def ds_ve_vung():
 @app.route("/ve-vung/<ma>")
 def ve_vung(ma):
     with db.connect() as c:
-        r = c.execute("SELECT * FROM o_chuong WHERE ma=?", (ma,)).fetchone()
+        r = c.execute("SELECT * FROM o_chuong WHERE ma=%s", (ma,)).fetchone()
     if not r:
         abort(404)
     return render_template("ve_vung.html", tab="cd", o=r, co_anh=(DATA / "camera" / f"{ma}.jpg").exists())
@@ -715,7 +777,7 @@ def api_anh_camera(ma):
     """Tải ảnh (jpg/png) hoặc video (lấy khung đầu) làm ảnh nền để vẽ vùng."""
     f = request.files.get("file")
     with db.connect() as c:
-        if not c.execute("SELECT 1 FROM o_chuong WHERE ma=?", (ma,)).fetchone():
+        if not c.execute("SELECT 1 FROM o_chuong WHERE ma=%s", (ma,)).fetchone():
             return jsonify(ok=False, loi=["Không có ô này"]), 404
     if not f:
         return jsonify(ok=False, loi=["Thiếu file"]), 400
@@ -780,7 +842,7 @@ def api_trang_thai_job(job):
     if j is None:
         return jsonify(ok=False, loi=["Không có tác vụ"]), 404
     with db.connect() as c:
-        ds = [db.row_to_event(c.execute("SELECT * FROM su_kien WHERE id=?", (i,)).fetchone())
+        ds = [db.row_to_event(c.execute("SELECT * FROM su_kien WHERE id=%s", (i,)).fetchone())
               for i in j["su_kien"]]
     return jsonify({**j, "ds": ds, "ok": True})
 

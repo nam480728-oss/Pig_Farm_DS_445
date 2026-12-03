@@ -56,7 +56,7 @@ def kiem_tra(v):
 
 
 def doc(conn, ma):
-    r = conn.execute("SELECT vung_json FROM o_chuong WHERE ma=?", (ma,)).fetchone()
+    r = conn.execute("SELECT vung_json FROM o_chuong WHERE ma=%s", (ma,)).fetchone()
     if r is None:
         return None
     return json.loads(r["vung_json"]) if r["vung_json"] else {}
@@ -64,8 +64,7 @@ def doc(conn, ma):
 
 def luu(conn, ma, vung):
     v_str = json.dumps(vung, ensure_ascii=False)
-    conn.execute("UPDATE o_chuong SET vung_json=? WHERE ma=?", (v_str, ma))
-    db.sync_mysql("UPDATE o_chuong SET vung_json=%s WHERE ma=%s", (v_str, ma))
+    conn.execute("UPDATE o_chuong SET vung_json=%s WHERE ma=%s", (v_str, ma))
 
 
 def sang_pixel(vung, rong, cao):

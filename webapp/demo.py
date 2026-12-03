@@ -32,15 +32,15 @@ KICH_BAN = [
 
 def anh_khoanh_do(o, ten):
     """Lấy ảnh camera của ô, vẽ khung đỏ quanh một con -> data/recordings/su_kien/."""
-    nguon = db.DB_PATH.parent / "camera" / f"{o}.jpg"
+    nguon = db.DATA_DIR / "camera" / f"{o}.jpg"
     img = cv2.imread(str(nguon))
     if img is None:
         return None
     h, w = img.shape[:2]
     cv2.rectangle(img, (w // 3, h // 3), (w // 3 + w // 6, h // 3 + h // 6), (0, 0, 255), 4)
     rel = f"recordings/su_kien/{ten}.jpg"
-    (db.DB_PATH.parent / "recordings" / "su_kien").mkdir(parents=True, exist_ok=True)
-    cv2.imwrite(str(db.DB_PATH.parent / rel), img)
+    (db.DATA_DIR / "recordings" / "su_kien").mkdir(parents=True, exist_ok=True)
+    cv2.imwrite(str(db.DATA_DIR / rel), img)
     return rel
 
 

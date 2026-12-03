@@ -4,15 +4,21 @@
 webapp xử lý đúng. Đưa cho cả nhóm chạy trước buổi demo.
 """
 import os
+import shutil
 import sys
 import tempfile
 import time
 
+import pymysql
+
+TEST_DB = f"trang_trai_test_{os.getpid()}"
 os.environ["TT_DATA"] = tempfile.mkdtemp(prefix="tt_test_")
+os.environ["TT_MYSQL_DB"] = TEST_DB
 import cv2
 import numpy as np
 
 import app as webapp
+import db
 import events
 import seed
 
@@ -75,4 +81,12 @@ for _ in range(40):
 kiem("chạy video xong có sự kiện", st["trang_thai"] == "xong" and len(st["ds"]) >= 1, str(st.get("loi")))
 
 print("\n" + ("TẤT CẢ ĐẠT" if not loi else f"{len(loi)} LỖI: {loi}"))
+try:
+    conn = pymysql.connect(**db.mysql_config(include_db=False), autocommit=True)
+    with conn.cursor() as cur:
+        cur.execute(f"DROP DATABASE IF EXISTS `{TEST_DB}`")
+    conn.close()
+except Exception:
+    pass
+shutil.rmtree(os.environ["TT_DATA"], ignore_errors=True)
 sys.exit(1 if loi else 0)
