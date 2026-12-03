@@ -41,7 +41,7 @@ python demo_v31/compare.py --video "/duong/dan/video.mov" --truth "runs/v31_comp
 
 MAE/RMSE chỉ tính trên frame có nhãn count thủ công. Chưa tính AP, TP/FP/FN vì cần nhãn bounding box một-một. Không xếp hạng dựa vào số bbox khi thiếu ground truth. Giữ riêng video chọn cấu hình và video đánh giá cuối để tránh test leakage.
 
-## 5. Chuẩn bị fine-tune (chưa train)
+## 5. Hướng nghiên cứu fine-tune (tạm dừng, chưa train)
 
 Dùng ảnh raw từ các video có góc gần, xa, tối, nhiều lợn, cửa sổ/máng ăn. Gán một hộp cho mỗi lợn nhìn thấy theo quy ước dataset; không gán hộp cho nền hoặc từng bộ phận riêng. Ảnh không có lợn mới được dùng nhãn rỗng. Kiểm tra nhãn bằng mắt. Chia theo camera/video, không chia ngẫu nhiên các frame liền kề. Giữ test PigDetect cũ và một test ngoài thực tế độc lập; không dùng ảnh test để train. Sau khi đủ nhãn, mới tạo bản fine-tune riêng từ checkpoint V3, không ghi đè baseline. Nếu muốn model hai lớp cần nhãn đầy đủ pig và person; hiện dùng hai model tách biệt.
 
@@ -51,4 +51,4 @@ Dùng ảnh raw từ các video có góc gần, xa, tối, nhiều lợn, cửa 
 python -m unittest discover -s demo_v31 -p 'test_app.py' -v
 ```
 
-Đã kiểm tra Python/JS syntax và 7 unit/HTTP tests (video tổng hợp, mock YOLO, logic vùng giả lập, logic hold/count thật). Chưa kiểm thử trình duyệt thực tế hoặc inference checkpoint V3/YOLO11n trên Mac M5. Tính năng xuất MP4 tùy chọn, không giữ âm thanh nguồn; ghi frame theo FPS danh nghĩa, video VFR có thể không giữ chính xác timing gốc. Kết quả dưới `runs/demo_v31_*` gồm CSV, bbox JSONL, event JSONL, ảnh minh chứng, summary/settings JSON, MP4 nếu bật. Giao diện một ROI; đa ROI và so sánh nhiều cấu hình trực tiếp trên UI chưa triển khai (dùng compare.py).
+Đã kiểm tra Python/JS syntax và 7 unit/HTTP tests (video tổng hợp, mock YOLO, logic vùng giả lập, logic hold/count thật). Ngày 03/12 đã chạy trên trình duyệt Mac M5 và quan sát đồng thời bbox lợn/người. Chưa nghiệm thu cảnh báo ngoài ROI, xuất video thực tế, độ chính xác đếm và AP người. Commit mã nguồn V3.1 `12abc18` đã push lên `BaoNguyen_v2`. Tính năng xuất MP4 tùy chọn, không giữ âm thanh nguồn; ghi frame theo FPS danh nghĩa, video VFR có thể không giữ chính xác timing gốc. Kết quả dưới `runs/demo_v31_*` gồm CSV, bbox JSONL, event JSONL, ảnh minh chứng, summary/settings JSON, MP4 nếu bật. Giao diện một ROI; đa ROI và so sánh nhiều cấu hình trực tiếp trên UI chưa triển khai (dùng compare.py).
