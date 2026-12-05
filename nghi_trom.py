@@ -10,18 +10,18 @@ import cv2
 from ultralytics import YOLO
 @dataclass
 class CauHinhPhatHienNguoi:
-    model_path: str = "yolo11m.pt"
-    confidence: float = 0.25 
-    confidence_dem: float = 0.20            
-    conf_xac_nhan: float = 0.40  
-    conf_xac_nhan_dem: float = 0.30
+    model_path: str = "yolo11n.pt"
+    confidence: float = 0.20
+    confidence_dem: float = 0.15           
+    conf_xac_nhan: float = 0.35
+    conf_xac_nhan_dem: float = 0.25
     nguong_toi: float = 60.0       
     image_size: int =960
     so_frame_xac_nhan: int = 10
-    so_frame_vang_de_ket_thuc_dot: int = 10
+    so_frame_vang_de_ket_thuc_dot: int = 15
     fps_xu_ly_muc_tieu: float = 15.0
     chieu_cao_box_toi_thieu: float = 0.06 
-    ti_le_cao_rong_toi_thieu: float = 0.0 
+    ti_le_cao_rong_toi_thieu: float = 0.8
     cooldown_giay: float = 30.0
     ma_o: str = "A"
     thu_muc_su_kien: str = "recordings/su_kien"
@@ -53,16 +53,14 @@ class PhatHienNguoi:
             raise ValueError(
                 f"Gio '{value}' khong hop le. Dung dinh dang HH:MM, vi du 22:00."
             ) from exc
-    def xu_ly_anh(self, frame: Any) -> Any:
-        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-        if gray.mean() >= 60:
+    def xu_ly_anh(self, frame: Any, la_toi: bool) -> Any:
+        if not la_toi:
             return frame
         lab = cv2.cvtColor(frame, cv2.COLOR_BGR2LAB)
         l, a, b = cv2.split(lab)
         clahe = cv2.createCLAHE(clipLimit=1.5, tileGridSize=(8, 8))
         l = clahe.apply(l)
         return cv2.cvtColor(cv2.merge((l, a, b)), cv2.COLOR_LAB2BGR)
-
     def trong_gio_can_gac(self, thoi_diem: datetime) -> bool:
         if self.gio_bat_dau is None or self.gio_ket_thuc is None:
             return False
@@ -145,14 +143,14 @@ class PhatHienNguoi:
         la_toi = do_sang < self.cfg.nguong_toi
         conf_detect = self.cfg.confidence_dem if la_toi else self.cfg.confidence
         conf_xn = self.cfg.conf_xac_nhan_dem if la_toi else self.cfg.conf_xac_nhan
-        frame_xuly = self.xu_ly_anh(frame)
+        frame_xuly = self.xu_ly_anh(frame, la_toi)
         ket_qua = self.model.track(
             source=frame_xuly,
             persist=True,
             tracker="botsort.yaml",
             classes=[0],
             conf=conf_detect,
-            iou=0.85,
+            iou=0.55,
             imgsz=self.cfg.image_size,
             verbose=False,
         )
@@ -287,10 +285,10 @@ def chay_nguon(
             print(f"FPS xu ly toi da (neu khong bo frame): "
                   f"{tong_frame / tong_thoi_gian:.2f}")
 def main() -> None:
-    parser = argparse.ArgumentParser(description="YOLO11m phat hien nguoi")
+    parser = argparse.ArgumentParser(description="YOLO11n phat hien nguoi")
     parser.add_argument("--source", default="0",
                         help="Duong dan video hoac so camera, mac dinh 0")
-    parser.add_argument("--model", default="yolo11m.pt")
+    parser.add_argument("--model", default="yolo11n.pt")
     parser.add_argument("--conf", type=float, default=0.25)
     parser.add_argument("--conf-confirm", type=float, default=0.40,
                         help="Conf trung binh de xac nhan")
